@@ -1,0 +1,66 @@
+name: Notify Salesforce
+
+on:
+  workflow_dispatch:
+    inputs:
+      taskId:
+        description: "Optional Salesforce Task Id to update"
+        required: false
+        type: string
+      subject:
+        description: "Task subject"
+        required: true
+        default: "GitHub Refactor Notification"
+        type: string
+      status:
+        description: "Task status"
+        required: true
+        default: "Completed"
+        type: string
+      message:
+        description: "Message/details"
+        required: false
+        type: string
+      branchName:
+        description: "Branch name"
+        required: false
+        type: string
+      pullRequestUrl:
+        description: "Pull request URL"
+        required: false
+        type: string
+      repository:
+        description: "Repository name"
+        required: false
+        type: string
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Call Salesforce Apex REST
+        env:
+          SF_BASE_URL: ${{ secrets.SF_BASE_URL }}
+          SF_ACCESS_TOKEN: ${{ secrets.SF_ACCESS_TOKEN }}
+          TASK_ID: ${{ inputs.taskId }}
+          SUBJECT: ${{ inputs.subject }}
+          STATUS: ${{ inputs.status }}
+          MESSAGE: ${{ inputs.message }}
+          BRANCH_NAME: ${{ inputs.branchName }}
+          PULL_REQUEST_URL: ${{ inputs.pullRequestUrl }}
+          REPOSITORY: ${{ inputs.repository }}
+        run: |
+          curl --fail-with-body --request POST \
+            --url "${SF_BASE_URL}/services/apexrest/github/tasknotify" \
+            --header "Authorization: Bearer ${SF_ACCESS_TOKEN}" \
+            --header "Content-Type: application/json" \
+            --data "{
+              \"taskId\": \"${TASK_ID}\",
+              \"subject\": \"${SUBJECT}\",
+              \"status\": \"${STATUS}\",
+              \"message\": \"${MESSAGE}\",
+              \"branchName\": \"${BRANCH_NAME}\",
+              \"pullRequestUrl\": \"${PULL_REQUEST_URL}\",
+              \"repository\": \"${REPOSITORY}\"
+            }"
